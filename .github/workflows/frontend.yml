@@ -30,8 +30,8 @@ jobs:
     name: "Job 2 — Install & Snyk"
     needs: sonarqube
     permissions:
-      security-events: write    # 👈 ADDED
-      contents: read            # 👈 ADDED
+      security-events: write    # ✅ Already correct
+      contents: read            # ✅ Already correct
     uses: caresync-org/template-ci/.github/workflows/template-build-snyk.yml@dev
     with:
       service_name: "frontend"
@@ -47,8 +47,8 @@ jobs:
     name: "Job 3 — Docker Build, Trivy & Push"
     needs: build-snyk
     permissions:
-      security-events: write    # ✅ Already there
-      contents: read            # ✅ Already there
+      security-events: write
+      contents: write           # 👈 CHANGED from read to write
     uses: caresync-org/template-ci/.github/workflows/template-docker.yml@dev
     with:
       service_name:      "frontend"
