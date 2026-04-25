@@ -1,6 +1,6 @@
-# =============================================================================
-# CareSync — Frontend CI/CD
-# =============================================================================
+# caresync-org/frontend
+# .github/workflows/frontend.yml
+
 name: Frontend CI/CD
 
 on:
@@ -15,53 +15,53 @@ jobs:
     name: "Job 1 — SonarQube"
     uses: caresync-org/template-ci/.github/workflows/template-sonarqube.yml@dev
     with:
-      service_name:      "frontend"
-      service_path:      "."
+      service_name: "frontend"
+      service_path: "."
       sonar_project_key: "caresync-frontend"
-      node_version:      "20"
+      node_version: "20"
     secrets:
       SONARQUBE_TOKEN: ${{ secrets.SONARQUBE_TOKEN }}
-      SONARQUBE_URL:   ${{ secrets.SONARQUBE_URL }}
-      SMTP_USERNAME:   ${{ secrets.SMTP_USERNAME }}
-      SMTP_PASSWORD:   ${{ secrets.SMTP_PASSWORD }}
-      ALERT_EMAIL:     ${{ secrets.ALERT_EMAIL }}
+      SONARQUBE_URL: ${{ secrets.SONARQUBE_URL }}
+      SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
 
   build-snyk:
     name: "Job 2 — Install & Snyk"
     needs: sonarqube
     permissions:
-      security-events: write    # ✅ Already correct
-      contents: read            # ✅ Already correct
+      security-events: write
+      contents: read
     uses: caresync-org/template-ci/.github/workflows/template-build-snyk.yml@dev
     with:
       service_name: "frontend"
       service_path: "."
       node_version: "20"
     secrets:
-      SNYK_TOKEN:    ${{ secrets.SNYK_TOKEN }}
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
       SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
       SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-      ALERT_EMAIL:   ${{ secrets.ALERT_EMAIL }}
+      ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
 
   docker:
     name: "Job 3 — Docker Build, Trivy & Push"
     needs: build-snyk
     permissions:
       security-events: write
-      contents: write           # 👈 CHANGED from read to write
+      contents: write
     uses: caresync-org/template-ci/.github/workflows/template-docker.yml@dev
     with:
-      service_name:      "frontend"
-      service_path:      "."
+      service_name: "frontend"
+      service_path: "."
       docker_image_name: "caresync-frontend"
-      node_version:      "20"
+      node_version: "20"
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-      DOCKERHUB_TOKEN:    ${{ secrets.DOCKERHUB_TOKEN }}
-      MANIFEST_REPO_PAT:  ${{ secrets.MANIFEST_REPO_PAT }}
-      SMTP_USERNAME:      ${{ secrets.SMTP_USERNAME }}
-      SMTP_PASSWORD:      ${{ secrets.SMTP_PASSWORD }}
-      ALERT_EMAIL:        ${{ secrets.ALERT_EMAIL }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+      MANIFEST_REPO_PAT: ${{ secrets.MANIFEST_REPO_PAT }}
+      SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
 
   approval:
     name: "Job 4 — Approval Gate"
@@ -70,8 +70,8 @@ jobs:
     uses: caresync-org/template-ci/.github/workflows/template-approval.yml@dev
     with:
       service_name: "frontend"
-      full_image:   ${{ needs.docker.outputs.full_image }}
-      image_tag:    ${{ needs.docker.outputs.image_tag }}
+      full_image: ${{ needs.docker.outputs.full_image }}
+      image_tag: ${{ needs.docker.outputs.image_tag }}
 
   cd:
     name: "Job 5 — CD (ArgoCD)"
@@ -86,17 +86,18 @@ jobs:
       )
     uses: caresync-org/template-ci/.github/workflows/template-cd.yml@dev
     with:
-      service_name:         "frontend"
-      image_tag:            ${{ needs.docker.outputs.image_tag }}
-      full_image:           ${{ needs.docker.outputs.full_image }}
-      values_key:           "frontend.image.tag"
-      manifest_repo:        "caresync-org/argoCD-manifests"
+      service_name: "frontend"
+      image_tag: ${{ needs.docker.outputs.image_tag }}
+      full_image: ${{ needs.docker.outputs.full_image }}
+      values_key: "frontend.image.tag"
+      manifest_repo: "caresync-org/argoCD-manifests"
       manifest_values_path: "values.yaml"
+      manifest_branch: ${{ github.ref_name }}    # ← KEY FIX
     secrets:
       MANIFEST_REPO_PAT: ${{ secrets.MANIFEST_REPO_PAT }}
-      SMTP_USERNAME:     ${{ secrets.SMTP_USERNAME }}
-      SMTP_PASSWORD:     ${{ secrets.SMTP_PASSWORD }}
-      ALERT_EMAIL:       ${{ secrets.ALERT_EMAIL }}
+      SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
 
   notify-success:
     name: "📧 Pipeline Success"
